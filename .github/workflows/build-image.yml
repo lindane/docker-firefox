@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DOCKER_IMAGE_NAME: jlesage/firefox
+  DOCKER_IMAGE_NAME: ${{ vars.DOCKER_IMAGE_NAME || github.repository }}
   PLATFORMS: linux/amd64,linux/386,linux/arm/v7,linux/arm64/v8
 
 on:
@@ -59,7 +59,7 @@ jobs:
           fi
           # Determine the Docker container tags.
           TAGS="${{ env.DOCKER_IMAGE_NAME }}:${VERSION}"
-          if [[ $GITHUB_REF =~ refs/tags/* ]]; then
+          if [[ $GITHUB_REF =~ refs/tags/* ]] && [[ ! $GITHUB_REF =~ -pre\.[0-9]+ ]]; then
             TAGS="$TAGS,${{ env.DOCKER_IMAGE_NAME }}:latest"
           fi
           TAGS="$TAGS,$(echo $TAGS | tr ',' '\n' | sed 's|^|ghcr.io/|' | tr '\n' ',')"
@@ -124,6 +124,7 @@ jobs:
           tags: ${{ steps.prep.outputs.tags }}
           build-args: |
             DOCKER_IMAGE_VERSION=${{ steps.prep.outputs.label_version }}
+            DOCKER_IMAGE_VCS_URL=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=${{ env.DOCKER_IMAGE_NAME }}
           cache-to: type=gha,mode=max,scope=${{ env.DOCKER_IMAGE_NAME }}
 
@@ -135,6 +136,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         if: ${{ steps.prep.outputs.release_type == 'standard' }}
+
+      - name: Prepare Dockerhub readme
+        if: ${{ steps.prep.outputs.release_type == 'standard' }}
+        run: |
+          # Replace hardcoded upstream references with current repo values.
+          # Order matters: replace the longer pattern first.
+          sed -i \
+            -e 's|jlesage/docker-firefox|${{ github.repository }}|g' \
+            -e 's|jlesage/firefox|${{ env.DOCKER_IMAGE_NAME }}|g' \
+            DOCKERHUB.md
 
       - name: Dockerhub description
         if: ${{ steps.prep.outputs.release_type == 'standard' }}
