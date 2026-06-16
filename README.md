@@ -1,10 +1,6 @@
 # Docker container for Firefox
 [![Release](https://img.shields.io/github/release/jlesage/docker-firefox.svg?logo=github&style=for-the-badge)](https://github.com/jlesage/docker-firefox/releases/latest)
-[![Docker Image Size](https://img.shields.io/docker/image-size/jlesage/firefox/latest?logo=docker&style=for-the-badge)](https://hub.docker.com/r/jlesage/firefox/tags)
-[![Docker Pulls](https://img.shields.io/docker/pulls/jlesage/firefox?label=Pulls&logo=docker&style=for-the-badge)](https://hub.docker.com/r/jlesage/firefox)
-[![Docker Stars](https://img.shields.io/docker/stars/jlesage/firefox?label=Stars&logo=docker&style=for-the-badge)](https://hub.docker.com/r/jlesage/firefox)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/jlesage/docker-firefox/build-image.yml?logo=github&branch=master&style=for-the-badge)](https://github.com/jlesage/docker-firefox/actions/workflows/build-image.yml)
-[![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg?style=for-the-badge)](https://paypal.me/JocelynLeSage)
 
 This project provides a lightweight and secure Docker container for
 [Firefox](https://www.mozilla.org/firefox/).
@@ -82,7 +78,7 @@ docker run -d \
     --name=firefox \
     -p 5800:5800 \
     -v /docker/appdata/firefox:/config:rw \
-    jlesage/firefox
+    ghcr.io/OWNER/REPO
 ```
 
 Where:
@@ -99,7 +95,7 @@ docker run [-d] \
     [-e <VARIABLE_NAME>=<VALUE>]... \
     [-v <HOST_DIR>:<CONTAINER_DIR>[:PERMISSIONS]]... \
     [-p <HOST_PORT>:<CONTAINER_PORT>]... \
-    jlesage/firefox
+    ghcr.io/OWNER/REPO
 ```
 
 | Parameter | Description |
@@ -250,7 +246,7 @@ included in this example.
 ```yaml
 services:
   firefox:
-    image: jlesage/firefox
+    image: ghcr.io/OWNER/REPO
     ports:
       - "5800:5800"
     volumes:
@@ -271,11 +267,11 @@ where:
   - `SEQUENCE` is the incremental release number within the month (first release
     is 1, second is 2, etc).
 
-View all available tags on [Docker Hub] or check the [Releases] page for version
+View all available tags on the [Packages] page or check the [Releases] page for version
 details.
 
 [Releases]: https://github.com/jlesage/docker-firefox/releases
-[Docker Hub]: https://hub.docker.com/r/jlesage/firefox/tags
+[Packages]: https://github.com/jlesage/docker-firefox/pkgs/container/REPO
 
 ## Docker Image Update
 
@@ -294,7 +290,7 @@ To manually update the Docker image, follow these steps:
 
   1. Fetch the latest image:
 ```shell
-docker pull jlesage/firefox
+docker pull ghcr.io/OWNER/REPO
 ```
 
   2. Stop the container:
@@ -318,7 +314,7 @@ For Synology NAS users, follow these steps to update a container image:
 
   1.  Open the *Docker* application.
   2.  Click *Registry* in the left pane.
-  3.  In the search bar, type the name of the container (`jlesage/firefox`).
+  3.  In the search bar, type the name of the container (`ghcr.io/OWNER/REPO`).
   4.  Select the image, click *Download*, and choose the `latest` tag.
   5.  Wait for the download to complete. A notification will appear once done.
   6.  Click *Container* in the left pane.

@@ -1,7 +1,7 @@
 #
 # firefox Dockerfile
 #
-# https://github.com/jlesage/docker-firefox
+# https://github.com/${GITHUB_REPOSITORY:-jlesage/docker-firefox}
 #
 
 # Build the membarrier check tool.
@@ -17,6 +17,7 @@ FROM jlesage/baseimage-gui:alpine-3.23-v4.11.3
 
 # Docker image version is provided via build arg.
 ARG DOCKER_IMAGE_VERSION=
+ARG GITHUB_REPOSITORY_URL=https://github.com/jlesage/docker-firefox
 
 # Define software versions.
 ARG FIREFOX_VERSION=145.0-r0
@@ -106,5 +107,5 @@ LABEL \
       org.label-schema.name="firefox" \
       org.label-schema.description="Docker container for Firefox" \
       org.label-schema.version="${DOCKER_IMAGE_VERSION:-unknown}" \
-      org.label-schema.vcs-url="https://github.com/jlesage/docker-firefox" \
+      org.label-schema.vcs-url="${GITHUB_REPOSITORY_URL}" \
       org.label-schema.schema-version="1.0"

@@ -5,7 +5,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DOCKER_IMAGE_NAME: jlesage/firefox
   PLATFORMS: linux/amd64,linux/386,linux/arm/v7,linux/arm64/v8
 
 on:
@@ -57,12 +56,6 @@ jobs:
             # Do not include the starting 'v' of the version.
             LABEL_VERSION=${VERSION:1}
           fi
-          # Determine the Docker container tags.
-          TAGS="${{ env.DOCKER_IMAGE_NAME }}:${VERSION}"
-          if [[ $GITHUB_REF =~ refs/tags/* ]]; then
-            TAGS="$TAGS,${{ env.DOCKER_IMAGE_NAME }}:latest"
-          fi
-          TAGS="$TAGS,$(echo $TAGS | tr ',' '\n' | sed 's|^|ghcr.io/|' | tr '\n' ',')"
           # Determine the release type.
           if [[ $GITHUB_REF =~ refs/tags/* ]]; then
               IS_RELEASE=yes
@@ -75,11 +68,40 @@ jobs:
               IS_RELEASE=no
               RELEASE_TYPE="n/a"
           fi
+          # Compute image names dynamically from the current repository.
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          DOCKERHUB_IMAGE="${GITHUB_REPOSITORY_OWNER,,}/${REPO_NAME,,}"
+          # GHCR image = ghcr.io/<owner>/<repo> (lowercase)
+          GHCR_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # Determine the Docker container tags.
+          # DockerHub tags (only when credentials are configured).
+          TAGS=""
+          if [ -n "${{ secrets.DOCKERHUB_USERNAME }}" ]; then
+              TAGS="${DOCKERHUB_IMAGE}:${VERSION}"
+              if [ "$RELEASE_TYPE" = "standard" ]; then
+                  TAGS="$TAGS,${DOCKERHUB_IMAGE}:latest"
+              fi
+          fi
+          # GHCR tags (always built).
+          if [ -n "$TAGS" ]; then
+              TAGS="$TAGS,${GHCR_IMAGE}:${VERSION}"
+          else
+              TAGS="${GHCR_IMAGE}:${VERSION}"
+          fi
+          if [ "$RELEASE_TYPE" = "standard" ]; then
+              TAGS="$TAGS,${GHCR_IMAGE}:latest"
+          fi
+          # Export computed image names for downstream steps.
+          echo "dockerhub_image=${DOCKERHUB_IMAGE}" >> $GITHUB_OUTPUT
+          echo "ghcr_image=${GHCR_IMAGE}" >> $GITHUB_OUTPUT
+          echo "github_repo_url=https://github.com/${GITHUB_REPOSITORY}" >> $GITHUB_OUTPUT
           # Print results.
           echo "::group::Results"
           echo "Github reference: $GITHUB_REF"
           echo "Release: $IS_RELEASE"
           echo "Release type: $RELEASE_TYPE"
+          echo "DockerHub image: $DOCKERHUB_IMAGE"
+          echo "GHCR image: $GHCR_IMAGE"
           echo "Docker container version: $VERSION"
           echo "Docker container version label: $LABEL_VERSION"
           echo "Docker container tag(s): $TAGS"
@@ -101,7 +123,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Login to DockerHub
-        if: ${{ steps.prep.outputs.is_release == 'yes' }}
+        if: ${{ steps.prep.outputs.is_release == 'yes' && secrets.DOCKERHUB_USERNAME != '' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -124,25 +146,26 @@ jobs:
           tags: ${{ steps.prep.outputs.tags }}
           build-args: |
             DOCKER_IMAGE_VERSION=${{ steps.prep.outputs.label_version }}
-          cache-from: type=gha,scope=${{ env.DOCKER_IMAGE_NAME }}
-          cache-to: type=gha,mode=max,scope=${{ env.DOCKER_IMAGE_NAME }}
+            GITHUB_REPOSITORY_URL=${{ steps.prep.outputs.github_repo_url }}
+          cache-from: type=gha,scope=${{ steps.prep.outputs.ghcr_image }}
+          cache-to: type=gha,mode=max,scope=${{ steps.prep.outputs.ghcr_image }}
 
       - name: Inspect
         if: ${{ steps.prep.outputs.is_release == 'yes' }}
         run: |
-          docker buildx imagetools inspect ${{ env.DOCKER_IMAGE_NAME }}:${{ steps.prep.outputs.version }}
+          docker buildx imagetools inspect ${{ steps.prep.outputs.ghcr_image }}:${{ steps.prep.outputs.version }}
 
       - name: Checkout
         uses: actions/checkout@v4
         if: ${{ steps.prep.outputs.release_type == 'standard' }}
 
       - name: Dockerhub description
-        if: ${{ steps.prep.outputs.release_type == 'standard' }}
+        if: ${{ steps.prep.outputs.release_type == 'standard' && secrets.DOCKERHUB_USERNAME != '' }}
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_PASSWORD }}
-          repository: ${{ env.DOCKER_IMAGE_NAME }}
+          repository: ${{ steps.prep.outputs.dockerhub_image }}
           readme-filepath: DOCKERHUB.md
 
   notification:
