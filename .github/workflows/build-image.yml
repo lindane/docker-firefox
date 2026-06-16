@@ -33,6 +33,9 @@ jobs:
           docker-images: true
           swap-storage: false
 
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Prepare
         id: prep
         run: |
@@ -59,7 +62,7 @@ jobs:
           fi
           # Determine the Docker container tags.
           TAGS="${{ env.DOCKER_IMAGE_NAME }}:${VERSION}"
-          if [[ $GITHUB_REF =~ refs/tags/* ]]; then
+          if [[ $GITHUB_REF =~ refs/tags/* ]] && [[ ! $GITHUB_REF =~ -pre\.[0-9]+ ]]; then
             TAGS="$TAGS,${{ env.DOCKER_IMAGE_NAME }}:latest"
           fi
           TAGS="$TAGS,$(echo $TAGS | tr ',' '\n' | sed 's|^|ghcr.io/|' | tr '\n' ',')"
@@ -131,10 +134,6 @@ jobs:
         if: ${{ steps.prep.outputs.is_release == 'yes' }}
         run: |
           docker buildx imagetools inspect ${{ env.DOCKER_IMAGE_NAME }}:${{ steps.prep.outputs.version }}
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        if: ${{ steps.prep.outputs.release_type == 'standard' }}
 
       - name: Dockerhub description
         if: ${{ steps.prep.outputs.release_type == 'standard' }}
